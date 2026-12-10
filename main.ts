@@ -45,12 +45,34 @@ function validate(line: string): void {
   if (line.trim().length === 0) {
     fail("entry must not be blank");
   }
-  // The three beats must join cleanly: exactly one space between them,
-  // no double space and no missing space from the composition.
+  // The three beats must compose exactly: the line is nothing more
+  // and nothing less than the beats joined with single spaces, in
+  // order, each appearing exactly once. A startsWith check would let
+  // trailing junk or a duplicated beat slip through the length gate.
+  if (line !== buildLine()) {
+    fail("entry is not exactly the composed beats");
+  }
+  const shippedAt = line.indexOf(SHIPPED_BEAT);
+  const waitingAt = line.indexOf(WAITING_BEAT);
+  const blockedAt = line.indexOf(BLOCKED_BEAT);
   if (
-    !line.startsWith(`${SHIPPED_BEAT} ${WAITING_BEAT} ${BLOCKED_BEAT}`)
+    shippedAt !== 0 ||
+    waitingAt <= shippedAt + SHIPPED_BEAT.length ||
+    blockedAt <= waitingAt + WAITING_BEAT.length
   ) {
-    fail("entry beats did not compose cleanly");
+    fail("entry beats are out of order");
+  }
+  if (line.indexOf(SHIPPED_BEAT, shippedAt + 1) !== -1) {
+    fail("entry repeats the shipped beat");
+  }
+  if (line.indexOf(WAITING_BEAT, waitingAt + 1) !== -1) {
+    fail("entry repeats the waiting beat");
+  }
+  if (line.indexOf(BLOCKED_BEAT, blockedAt + 1) !== -1) {
+    fail("entry repeats the blocked beat");
+  }
+  if (!line.endsWith(".")) {
+    fail("entry must end with a period");
   }
   if (line.includes("  ")) {
     fail("entry contains a double space");
